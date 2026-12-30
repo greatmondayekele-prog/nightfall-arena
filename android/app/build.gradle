@@ -1,0 +1,50 @@
+apply plugin: "com.android.application"
+
+// ===== VERSION: bump BOTH values here AND www/version.js for every release =====
+// versionCode must INCREASE every release or Android will refuse the update.
+def appVersionCode = 1
+def appVersionName = "1.0.0"
+// ===============================================================================
+
+android {
+    namespace "com.nightfall.arena"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.nightfall.arena"
+        minSdk 24
+        targetSdk 34
+        versionCode appVersionCode
+        versionName appVersionName
+    }
+
+    // Release signing comes from CI secrets (see README). The SAME keystore must
+    // sign every build — that is what lets updates install over the installed app.
+    signingConfigs {
+        release {
+            if (System.getenv("KEYSTORE_PATH")) {
+                storeFile file(System.getenv("KEYSTORE_PATH"))
+                storeType System.getenv("KEYSTORE_TYPE") ?: "PKCS12"
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("KEYSTORE_PATH")) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation "androidx.core:core:1.13.1" }
+
+// Bundle the web game (single source of truth in ../../www) into APK assets.
+tasks.register("copyWebAssets", Copy) {
+    from "../../www"
+    into "src/main/assets/www"
+}
+tasks.named("preBuild") { dependsOn "copyWebAssets" }
