@@ -41,7 +41,8 @@ checkForUpdate();
 setInterval(checkForUpdate, 30 * 60 * 1000);
 
 /* PWA install + service-worker update prompt */
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')
+    && location.hostname !== 'appassets.androidplatform.net') { /* native APK: assets bundled, no SW cache to go stale */
   navigator.serviceWorker.register('sw.js').then(reg => {
     reg.addEventListener('updatefound', () => {
       const nw = reg.installing;
