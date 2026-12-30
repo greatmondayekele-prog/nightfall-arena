@@ -5,7 +5,7 @@
      => installs OVER the current app, keeping data.
    - Browser/PWA: service worker detects a new version and offers a reload. */
 document.getElementById('ver').textContent = window.APP_NAME + ' v' + window.APP_VERSION;
-document.getElementById('appLogo').textContent = '🌙 ' + window.APP_NAME;
+document.getElementById('appLogo').textContent = window.APP_NAME;
 document.title = window.APP_NAME;
 document.getElementById('credit').textContent = 'Created by ' + window.CREATOR;
 
@@ -23,8 +23,8 @@ async function checkForUpdate() {
     if (!rel.tag_name || !newer(rel.tag_name, window.APP_VERSION)) return;
     const apk = (rel.assets || []).find(a => a.name.endsWith('.apk'));
     const bar = document.getElementById('updateBar');
-    document.getElementById('updateText').textContent = '⬆ Update ' + rel.tag_name + ' available';
-    bar.style.display = 'block';
+    document.getElementById('updateText').textContent = 'Update ' + rel.tag_name + ' available';
+    bar.style.display = 'block'; if(window.__nfUpdateChime)window.__nfUpdateChime();
     document.getElementById('updateBtn').onclick = () => {
       if (window.AndroidUpdate && apk) {
         document.getElementById('updateText').textContent = 'Downloading update…';
@@ -48,7 +48,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       nw && nw.addEventListener('statechange', () => {
         if (nw.state === 'installed' && navigator.serviceWorker.controller) {
           const bar = document.getElementById('updateBar');
-          document.getElementById('updateText').textContent = '⬆ New version ready';
+          document.getElementById('updateText').textContent = 'New version ready';
           bar.style.display = 'block';
           document.getElementById('updateBtn').onclick = () => location.reload();
         }

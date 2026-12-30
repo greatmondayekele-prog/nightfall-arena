@@ -1,12 +1,14 @@
 # NIGHTFALL
 
-Original fast arena shooter. **Created by GEM.** — quick respawn, tight gunplay, dash ability,
-first to 15 eliminations against 5 AI bots. Installable Android app + installable PWA.
-The game is fully self-contained (no CDN), so it plays **offline** after install;
-internet is used for the in-app update check.
+Original fast arena shooter. **Created by GEM.** Landscape-only, installable Android
+app + PWA. Real-time 3D (vendored Three.js, no CDN) with animated AI bots, four
+operators with skills, loadouts, Squad Fight / Hot Zone / Weapon Master / Training
+Range, fully synthesized WebAudio sound (no audio files), and photoreal generated
+art for the lobby, mode cards, operator portraits, loading and skyline backdrops.
+Plays **offline** after install; internet is used for the in-app update check.
 
 - Package id: `com.nightfall.arena`
-- Game code: `www/` (plain JS raycaster FPS, touch + keyboard/mouse)
+- Game code: `www/` (Three.js 3D FPS, touch + keyboard/mouse)
 - Android shell: `android/` (WebView + native update installer bridge)
 - CI: `.github/workflows/build-apk.yml` builds a **signed** release APK
 
@@ -22,7 +24,7 @@ GitHub Secrets, and you bump `versionCode` for each release (see below).
 
 In-app flow: on the menu screen the game checks
 `https://api.github.com/repos/greatmondayekele-prog/nightfall-arena/releases/latest`.
-If a newer release exists it shows **⬆ Update available → UPDATE**. Tapping it
+If a newer release exists it shows **Update available → UPDATE**. Tapping it
 downloads the release APK and opens the Android installer, which installs it over
 the current version (data kept). First time, Android may ask you to allow
 "Install unknown apps" for NIGHTFALL — allow it, then tap UPDATE again.
@@ -46,7 +48,7 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 | `KEY_ALIAS` | `nightfall-arena` |
 | `KEY_PASSWORD` | from `signing-secrets.txt` (same as keystore password) |
 
-> ⚠️ **Never lose or rotate this key.** If the keystore or its password is lost,
+> **Never lose or rotate this key.** If the keystore or its password is lost,
 > no future build can ever update the installed app — users would have to uninstall
 > and reinstall. Back up the signing folder somewhere safe. Never commit the
 > keystore or passwords to git (`.gitignore` already blocks them).
@@ -113,3 +115,44 @@ timer, end screen with K/D + MVP, HUD button size/opacity settings, in-app updat
 
 **Coming in updates:** Battle Royale mode (card shown in lobby), online multiplayer
 (v1 bots only), more maps/operators/weapons, ranked/profile progression.
+
+
+## Permissions (and why)
+
+Only permissions the features actually use — no contacts, SMS, location, camera or
+storage access. The same list is in the game under **Settings → Permissions**, with
+granted state and request buttons. Denying optional permissions never blocks play.
+
+| Permission | Why |
+|---|---|
+| `INTERNET` | Update check against GitHub Releases, online features |
+| `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` | Connection and ping display |
+| `VIBRATE` | Haptic feedback on fire, hits and damage (toggle + intensity in Settings) |
+| `WAKE_LOCK` | Keeps the screen on during a match |
+| `REQUEST_INSTALL_PACKAGES` | In-app updater installs the new APK over the current app |
+| `POST_NOTIFICATIONS` | Update-available / event alerts. Runtime, optional, off by default |
+| `RECORD_AUDIO` | Voice chat mic. Requested at runtime **only** if the player enables voice chat in Settings (voice chat itself is coming soon) |
+| `MODIFY_AUDIO_SETTINGS` | Audio routing for voice chat and game audio |
+
+No foreground service is used: update downloads run in the app process and hand off
+to the system installer, so `FOREGROUND_SERVICE` would be an unused permission.
+Updates download to the app cache and are shared via `FileProvider` — no storage
+permission needed.
+
+## Audio
+
+All sound is synthesized live with WebAudio — zero audio files, works offline:
+dark cinematic menu synth loop (D minor, pulsing bass, pluck melody), night wind
+and cricket ambience, distinct gunshots per weapon class, reload/swap/ADS foley,
+footsteps, slide, hit/headshot/kill feedback, per-operator skill sounds, countdown,
+zone ticks, victory/defeat stings and UI sounds. Master / music / SFX volume
+sliders and mute are in Settings and persist.
+
+## Binary assets (base64)
+
+Art/icons/mipmaps are stored as base64 text under `assets-base64/` (mirroring
+their real paths, e.g. `assets-base64/www/art/logo.webp.b64`) so they can be
+pushed through text-only tooling. CI runs `bash tools/decode-assets.sh` after
+checkout to restore the real files before the Gradle build. Locally, run the
+same script after cloning. To update an asset, replace the binary and
+re-encode: `base64 -w76 <file> > assets-base64/<path>.b64`.

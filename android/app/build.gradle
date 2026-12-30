@@ -2,8 +2,8 @@ apply plugin: "com.android.application"
 
 // ===== VERSION: bump BOTH values here AND www/version.js for every release =====
 // versionCode must INCREASE every release or Android will refuse the update.
-def appVersionCode = 1
-def appVersionName = "1.0.0"
+def appVersionCode = 2
+def appVersionName = "1.1.0"
 // ===============================================================================
 
 android {

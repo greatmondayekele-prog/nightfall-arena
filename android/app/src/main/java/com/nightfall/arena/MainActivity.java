@@ -1,6 +1,14 @@
 package com.nightfall.arena;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.PowerManager;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -42,6 +50,20 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
+        web.addJavascriptInterface(new DeviceBridge(), "AndroidDevice");
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null) {
+            PowerManager.WakeLock wl = pm.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "nightfall:match");
+            wl.setReferenceCounted(false);
+            wl.acquire(4 * 60 * 60 * 1000L);
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = (NotificationManager)
+                getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.createNotificationChannel(new NotificationChannel(
+                "nightfall", "NIGHTFALL updates", NotificationManager.IMPORTANCE_DEFAULT));
+        }
         setContentView(web);
         immersive();
         web.loadUrl("file:///android_asset/www/index.html");
@@ -60,6 +82,63 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() { /* menu is in-game; keep the arena open */ }
+
+    /** Permissions, haptics and notifications for the in-game settings screen. */
+    public class DeviceBridge {
+        @JavascriptInterface public boolean hasPermission(String name) {
+            if ("notifications".equals(name))
+                return android.os.Build.VERSION.SDK_INT < 33
+                    || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        == PackageManager.PERMISSION_GRANTED;
+            if ("microphone".equals(name))
+                return checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED;
+            if ("install".equals(name))
+                return android.os.Build.VERSION.SDK_INT < 26
+                    || getPackageManager().canRequestPackageInstalls();
+            return true; /* install-time permissions */
+        }
+        @JavascriptInterface public void requestPermission(String name) {
+            runOnUiThread(() -> {
+                if ("notifications".equals(name)
+                        && android.os.Build.VERSION.SDK_INT >= 33)
+                    requestPermissions(new String[]{
+                        Manifest.permission.POST_NOTIFICATIONS}, 41);
+                else if ("microphone".equals(name))
+                    requestPermissions(new String[]{
+                        Manifest.permission.RECORD_AUDIO}, 42);
+                else if ("install".equals(name)
+                        && android.os.Build.VERSION.SDK_INT >= 26)
+                    startActivity(new Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())));
+            });
+        }
+        @JavascriptInterface public void openAppSettings() {
+            runOnUiThread(() -> startActivity(new Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName()))));
+        }
+        @JavascriptInterface public void vibrate(int ms) {
+            Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null) return;
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                v.vibrate(VibrationEffect.createOneShot(ms,
+                    VibrationEffect.DEFAULT_AMPLITUDE));
+            else v.vibrate(ms);
+        }
+        @JavascriptInterface public void notify(String title, String body) {
+            NotificationManager nm = (NotificationManager)
+                getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            android.app.Notification.Builder b =
+                android.os.Build.VERSION.SDK_INT >= 26
+                    ? new android.app.Notification.Builder(MainActivity.this, "nightfall")
+                    : new android.app.Notification.Builder(MainActivity.this);
+            nm.notify(7, b.setContentTitle(title).setContentText(body)
+                .setSmallIcon(R.mipmap.ic_launcher).build());
+        }
+    }
 
     public class UpdateBridge {
         /** Called from update.js with the GitHub Release APK download URL. */

@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Update check, online features, ping display -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Lets the in-app updater hand the downloaded APK to the system installer -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Haptic feedback for fire / hits / damage -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Keep the screen on during a match -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- In-app updater installs the new APK over this app (same signing key) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Update-available and event notifications (runtime permission, optional) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Voice chat mic: requested at runtime ONLY if the player enables voice chat -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Audio routing for voice chat / game audio -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
         android:label="NIGHTFALL"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.Nightfall"
         android:usesCleartextTraffic="false"
         android:allowBackup="true">

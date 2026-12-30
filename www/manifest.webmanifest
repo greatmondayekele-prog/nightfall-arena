@@ -1,1 +1,25 @@
-{"background_color": "#0a0a0c", "description": "Original fast arena shooter by Nightfall. Quick respawn, tight gunplay, first to 15.", "display": "fullscreen", "icons": [{"purpose": "any maskable", "sizes": "any", "src": "icons/icon.svg", "type": "image/svg+xml"}], "name": "NIGHTFALL", "orientation": "landscape", "scope": ".", "short_name": "NIGHTFALL", "start_url": ".", "theme_color": "#0a0a0c"}
+{
+ "background_color": "#0a0a0c",
+ "description": "Original fast arena shooter. Night-ops arena, created by GEM.",
+ "display": "fullscreen",
+ "icons": [
+  {
+   "purpose": "any",
+   "sizes": "192x192",
+   "src": "icons/icon-192.png",
+   "type": "image/png"
+  },
+  {
+   "purpose": "any maskable",
+   "sizes": "512x512",
+   "src": "icons/icon-512.png",
+   "type": "image/png"
+  }
+ ],
+ "name": "NIGHTFALL",
+ "orientation": "landscape",
+ "scope": ".",
+ "short_name": "NIGHTFALL",
+ "start_url": ".",
+ "theme_color": "#0a0a0c"
+}
