@@ -1,6 +1,6 @@
 /* NIGHTFALL service worker — offline play + update detection.
    Bump CACHE on every release so browsers fetch the new build. */
-const CACHE = 'nightfall-arena-v1.1.1';
+const CACHE = 'nightfall-arena-v1.1.2';
 const ASSETS = ['./', 'index.html', 'game.js', 'update.js', 'version.js',
   'manifest.webmanifest', 'icons/icon.svg', 'three.module.min.js',
   'art/lobby-bg.webp', 'art/loading.webp',  'art/mode-squad.webp', 'art/mode-hotzone.webp', 'art/mode-weapon.webp',

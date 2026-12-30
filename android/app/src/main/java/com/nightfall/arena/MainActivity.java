@@ -23,10 +23,8 @@ import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 
-import androidx.webkit.WebViewAssetLoader;
 import android.widget.Toast;
 
-import androidx.core.content.FileProvider;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -56,13 +54,31 @@ public class MainActivity extends Activity {
         // (<script type=module> + import) are CORS-blocked from file:// in
         // WebView, which left the splash stuck. AssetLoader fixes that and
         // keeps everything offline.
-        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
-            .build();
+        // v1.1.2: native asset serving (no AndroidX dependency) - same
+        // https origin, same offline behaviour, simpler build.
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(
                     WebView view, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                Uri url = request.getUrl();
+                if (!"appassets.androidplatform.net".equals(url.getHost()))
+                    return null;
+                String path = url.getPath();
+                if (path == null || !path.startsWith("/assets/")) return null;
+                String asset = path.substring("/assets/".length());
+                if (asset.contains("..")) return null;
+                try {
+                    InputStream in = getAssets().open(asset);
+                    String mime = "application/octet-stream";
+                    if (asset.endsWith(".html")) mime = "text/html";
+                    else if (asset.endsWith(".js")) mime = "text/javascript";
+                    else if (asset.endsWith(".css")) mime = "text/css";
+                    else if (asset.endsWith(".webp")) mime = "image/webp";
+                    else if (asset.endsWith(".png")) mime = "image/png";
+                    else if (asset.endsWith(".svg")) mime = "image/svg+xml";
+                    else if (asset.endsWith(".webmanifest")) mime = "application/manifest+json";
+                    else if (asset.endsWith(".json")) mime = "application/json";
+                    return new WebResourceResponse(mime, "utf-8", in);
+                } catch (Exception e) { return null; }
             }
         });
         web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
@@ -182,8 +198,8 @@ public class MainActivity extends Activity {
                         byte[] buf = new byte[65536]; int n;
                         while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
                     }
-                    Uri uri = FileProvider.getUriForFile(MainActivity.this,
-                        getPackageName() + ".fileprovider", out);
+                    Uri uri = Uri.parse("content://" + getPackageName()
+                        + ".fileprovider/" + out.getName());
                     Intent install = new Intent(Intent.ACTION_VIEW);
                     install.setDataAndType(uri, "application/vnd.android.package-archive");
                     install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
