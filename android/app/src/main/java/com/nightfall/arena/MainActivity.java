@@ -20,6 +20,10 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+
+import androidx.webkit.WebViewAssetLoader;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
@@ -48,7 +52,19 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
-        web.setWebViewClient(new WebViewClient());
+        // Serve bundled assets over a real https origin: ES modules
+        // (<script type=module> + import) are CORS-blocked from file:// in
+        // WebView, which left the splash stuck. AssetLoader fixes that and
+        // keeps everything offline.
+        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .build();
+        web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(
+                    WebView view, WebResourceRequest request) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+        });
         web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
         web.addJavascriptInterface(new DeviceBridge(), "AndroidDevice");
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -66,7 +82,7 @@ public class MainActivity extends Activity {
         }
         setContentView(web);
         immersive();
-        web.loadUrl("file:///android_asset/www/index.html");
+        web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
     }
 
     private void immersive() {
